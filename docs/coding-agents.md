@@ -1,29 +1,38 @@
 # Run coding agents on AgentOS
 
-Your platform includes **Claude Engineer** (Claude Code) and **Codex Engineer** agents.
-Enable coding agents to explore code, build features, run checks, and open pull
-requests once you configure GitHub access.
+Your platform includes two coding agents: **`claude-1`** (Claude Code) and **`codex-1`** (Codex).
+Ask Super Agent to give one a piece of work, or talk to one directly. They explore code,
+build features, run checks, and open pull requests once you configure GitHub access.
 
-Start with this platform's repository, use another project, or add a coding-agent
-pair for each repository. First enable an agent, then choose a sandbox for isolation
-and checkpoint recovery.
+A coding agent works on any repository you name in your request. There is no repository
+to set up. First enable an agent, then choose a sandbox for isolation and checkpoint recovery.
 
 ## Enable a coding agent
 
-The included agents are disabled by default. For a public deployment, complete JWT
-setup before enabling them.
+An included agent is on when `app/main.py` imports its factory and calls it in the `agents`
+list. For a public deployment, complete JWT setup before turning one on.
 
-1. Add `ANTHROPIC_API_KEY` for Claude or `OPENAI_API_KEY` for Codex to `.env` locally
-   or your hosted environment settings.
-2. In [app/main.py](../app/main.py), uncomment the matching import from
-   `agents.engineers` and factory call in the `agents` list. Keep your other agents.
-3. Run `./scripts/format.sh`, rebuild and deploy, then open the agent in AgentOS.
+1. Give the coding agent a sign-in, in `.env` locally or your hosted environment settings.
+   A plan or an API key both work. For a plan, set `CLAUDE_1_OAUTH_TOKEN` for `claude-1`, or
+   `CODEX_1_AUTH_JSON` (or `CODEX_1_ACCESS_TOKEN` on ChatGPT Enterprise) for `codex-1`;
+   [the README](../README.md#sign-a-coding-agent-in-a-plan-or-an-api-key) shows how to make
+   each one. For an API key, `claude-1` uses `ANTHROPIC_API_KEY` and `codex-1` uses
+   `OPENAI_API_KEY`, which is already set. When both are set the plan is used, and the
+   coding agent is never given the API key.
+2. In [app/main.py](../app/main.py), import the agent's factory from `agents.coding_agents`
+   and call it in the `agents` list. If those lines are there but commented out, uncomment
+   them. Keep your other agents.
+3. Locally, run `docker compose up -d`. On a host, run `./scripts/format.sh` (it needs the
+   [local development](../README.md#local-development) environment), commit, push and deploy.
+   Then open the agent in AgentOS.
 
 Try:
 
 > Explain this project and suggest three improvements to its agents. Don't change any files yet.
 
-[agents/engineers.py](../agents/engineers.py) defines their models and harness options.
+[agents/coding_agents.py](../agents/coding_agents.py) defines their models and options.
+On the API host, Codex keeps its own command sandbox (`workspace-write`). In a sandbox it runs
+with `full-access`: the sandbox is the boundary, and Codex's own cannot start inside one.
 To disable an agent, comment out its import and factory call and redeploy.
 
 ## Sandboxes and checkpoints
@@ -31,21 +40,19 @@ To disable an agent, comment out its import and factory call and redeploy.
 Without a sandbox, coding agents run directly on the API host with access to its
 files, commands, and environment. Use that mode with trusted users.
 
-A sandbox gives each coding session its own environment and repository checkout.
+A sandbox gives each conversation and each Task its own environment.
 Checkpoints save its files and native coding session for recovery.
 Choose **Docker for local development** or **AgentCore for a hosted platform**.
 
-In [app/sandbox.py](../app/sandbox.py), enable sandboxes and set the repository and
-branch. Use your copy of this platform or another project:
+In [app/sandbox.py](../app/sandbox.py), enable sandboxes:
 
 ```python
 SANDBOX_ENABLED = True
-REPOSITORY = Repository("https://github.com/YOUR-ORG/YOUR-REPO", branch="main")
 ```
 
-Both included coding agents use this repository. Start a new conversation after
-changing it. For private repositories, configure [GitHub access](#publish-changes-to-github).
-The repository setting only applies when sandboxes are enabled.
+A new sandbox starts empty. The coding agent clones the repository, branch or pull request
+the work names, with ordinary git. For private repositories and for pushing, configure
+[GitHub access](#publish-changes-to-github).
 
 Complete the backend setup below before deploying this change. Compose selects
 `SANDBOX_PROVIDER=docker`; select `agentcore` in your hosted deployment settings.
@@ -54,8 +61,9 @@ See your repository's [deployment instructions](../README.md#deploy-in-productio
 
 ### Local Docker sandbox
 
-Configure `.env` using the [local setup instructions](../README.md#run-locally).
-From the repository root, build the sandbox image and start the platform:
+Configure `.env` using the [local setup instructions](../README.md#or-run-it-yourself).
+The `/var/run/docker.sock` mount under `agentos-api.volumes` in `compose.yaml` must be on;
+uncomment it if it is commented out. From the repository root, build the sandbox image and start the platform:
 
 ```sh
 docker build --target sandbox --load -t agno-sandbox:local .
@@ -67,11 +75,13 @@ The first command builds and loads the Dockerfile's `sandbox` stage. The API run
 Compose and starts separate containers from that image for coding sessions.
 Rebuild the sandbox image when its dependencies or Dockerfile change.
 
-Compose gives the API access to your Docker daemon through its socket. Use this for
+The enabled mount gives the API access to your Docker daemon through its socket. Use this for
 trusted local development; coding sandboxes receive no socket. Checkpoints persist
-in the project's `tmp/checkpoints` folder while those files remain.
+in the project's `tmp/checkpoints` folder while those files remain. Comment the mount
+out again when disabling Docker sandboxes and run `docker compose up -d agentos-api`.
 
-Model credentials are forwarded automatically. For private repositories and publishing,
+Each coding agent's sign-in reaches its sandbox automatically: the plan credential when it has
+one, otherwise the API key. For private repositories and publishing,
 configure [GitHub access](#publish-changes-to-github).
 
 ### AWS AgentCore sandbox
@@ -83,7 +93,7 @@ It creates the runtime, image repository, checkpoint bucket, and required IAM id
 #### 1. Configure AWS
 
 You need Docker with ARM64 build support and an AWS profile that can manage
-CloudFormation, ECR, AgentCore, S3, IAM, CloudWatch Logs, and X-Ray. These provisioning
+CloudFormation, ECR, AgentCore, S3 and IAM. These provisioning
 permissions stay on your computer; the hosted API uses separate credentials.
 Prepare your Python environment. If this repository's `.venv` is already active,
 skip these commands. If another environment is active, run `deactivate` first:
@@ -113,8 +123,8 @@ Preview the account, region, and resource names:
 scripts/aws.py plan
 ```
 
-`plan` verifies your AWS identity and shows the current tracing configuration without
-changing anything. Check the account and region before continuing.
+`plan` verifies your AWS identity without changing anything. Check the account and
+region before continuing.
 
 <details>
 <summary>Optional setup settings</summary>
@@ -140,11 +150,11 @@ scripts/aws.py apply
 ```
 
 This creates two CloudFormation stacks, builds and uploads the ARM64 sandbox image,
-and waits for the runtime and endpoint to be ready. It also configures runtime trace
-delivery and enables [CloudWatch Transaction Search](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Enable-TransactionSearch.html)
-if needed. Transaction Search is shared by the AWS account and region; existing
-indexing settings and configured runtime trace delivery are preserved.
-Resources and telemetry incur AWS charges.
+and waits for the runtime and endpoint to be ready. It keeps the last five images and
+removes older ones. Resources incur AWS charges.
+
+A sandbox session ends after 15 idle minutes or one hour in all. The next turn starts a
+new session and restores the last checkpoint.
 
 Wait for **Sandbox resources are ready**, then keep the printed settings for the
 next steps. To retrieve them again, run `scripts/aws.py status`.
@@ -178,11 +188,11 @@ In your API host's environment settings using your deployment instructions, add:
 | `AGENTCORE_CHECKPOINT_BUCKET` | The printed checkpoint bucket. |
 | `AGENTCORE_CHECKPOINT_PREFIX` | The printed checkpoint prefix. |
 
-Keep production JWT authorization, database settings, and your agents' model keys.
-Agno forwards model credentials to the sandbox. For IAM user keys, remove stale
+Keep production JWT authorization, database settings, and your agents' model keys and
+plan credentials. Agno gives each coding agent's sandbox that coding agent's sign-in. For IAM user keys, remove stale
 `AWS_PROFILE` or `AWS_SESSION_TOKEN` settings from the hosted API.
 
-Confirm sandboxes and the repository are configured in `app/sandbox.py`, and the
+Confirm sandboxes are enabled in `app/sandbox.py`, and the
 coding agents are enabled in `app/main.py`. Push any code changes to your deployment
 branch, then save the environment settings and redeploy using your host's
 deployment instructions. No Docker daemon or persistent API disk is needed for AgentCore.
@@ -192,27 +202,12 @@ deployment instructions. No Docker daemon or persistent API disk is needed for A
 Once the API is healthy, select your deployed platform in AgentOS and start a new
 conversation with an enabled coding agent:
 
-> Show the current repository and branch. Create sandbox-check.txt containing
-> "AgentCore is working", then read it back. Do not commit or push anything.
+> Create sandbox-check.txt containing "AgentCore is working", then read it back.
+> Do not commit or push anything.
 
-Confirm the run completes, uses the expected repository, and reads back the file.
+Confirm the run completes and reads back the file.
 Repeat for each enabled agent. If it fails, inspect the run error and API logs;
 runtime startup errors are in CloudWatch. A healthy API alone does not prove execution.
-
-<details>
-<summary>View runtime traces</summary>
-
-After running a coding session, open **AgentCore → Observability** in the same AWS
-region and select your sandbox runtime. After first enabling Transaction Search,
-allow about 10 minutes for traces to become searchable.
-
-`scripts/aws.py status` shows whether Transaction Search is active and runtime trace
-delivery is configured. This confirms configuration, not that traces have arrived.
-Use CloudWatch for runtime logs and metrics, and AgentOS for your agent's runs.
-These AWS traces describe runtime activity; model calls and coding-tool spans need
-additional instrumentation and are not enabled by this script.
-
-</details>
 
 <details>
 <summary>Verify checkpoint recovery</summary>
@@ -253,10 +248,7 @@ in IAM, then delete the `<DEPLOYMENT_NAME>-runtime` stack followed by
 `<DEPLOYMENT_NAME>-foundation` in CloudFormation.
 
 S3 checkpoints and ECR images are retained. Empty and delete them separately when no
-longer needed; CloudWatch logs may also remain. The runtime stack deletes trace
-resources it created. Existing external trace delivery and the shared Transaction
-Search setting and log policy are left in place because other workloads may use them.
-Retained resources and telemetry can incur charges.
+longer needed; CloudWatch logs may also remain. Retained resources can incur charges.
 
 </details>
 
@@ -268,7 +260,8 @@ Git and the GitHub CLI are included in both the API and sandbox images. Create a
 1. Give it a name such as **AgentOS** and choose an expiration date.
 2. Set **Resource owner** to the user or organization that owns the repository.
 3. Under **Repository access**, choose **Only select repositories** and select the
-   repositories your coding agents should work on.
+   repositories your coding agents should work on. A coding agent reaches every repository
+   the token reaches, so this choice is the limit on what it can work on.
 4. Under **Repository permissions**, set **Contents** and **Pull requests** to
    **Read and write**. Leave other permissions at their defaults.
 5. Generate the token. If the organization requires approval, have an owner approve
@@ -280,8 +273,12 @@ The token acts as your GitHub user and cannot grant access you don't already hav
 If the agent must edit `.github/workflows`, also grant **Workflows: Read and write**.
 
 The template forwards the token to coding sandboxes and configures Git to authenticate
-through `gh`. The same token supports private checkout; set `GITHUB_READ_TOKEN` only
-if you want a separate checkout credential. No interactive GitHub login is needed.
+through `gh`. The same token clones private repositories. No interactive GitHub login
+is needed.
+
+Super Agent reads GitHub with `GITHUB_READ_TOKEN`, or with this token when that is not
+set. On a private repository, reading CI results may need a classic token with `repo` or
+a GitHub App; Super Agent says so when it could not read the checks.
 
 Commits default to `AgentOS <agentos@localhost>`. To use your own identity, set
 `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL`.
@@ -294,86 +291,31 @@ for AgentCore once. Later token changes do not require rebuilding the image.
 
 Try:
 
-> Make a small improvement on a new branch, run the relevant checks, and open a pull
-> request. Do not merge it.
+> In YOUR-ORG/YOUR-REPO, make a small improvement on a new branch, run the relevant
+> checks, and open a pull request. Do not merge it.
 
 Review the PR before scheduling improvement work. In direct mode, the deployed API
 image has no `.git` directory; ask the agent to clone the repository into a separate
-writable directory first. Sandbox sessions already have their repository checkout.
+writable directory first. In a sandbox the coding agent clones what it needs.
 
-## Add agents for more repositories
+## Work on any repository
 
-You can run several Claude and Codex agents on the same platform: a pair for the
-platform, another for your website, and another for your backend. Give each agent a
-unique ID and its own repository configuration.
+Name the repository in your request, and the branch or pull request when there is one:
 
-The included factories have fixed IDs, so keep one instance of each. Configure a
-sandbox before adding more agents.
+> In YOUR-ORG/website, fix the broken link on the pricing page and open a draft pull request.
 
-<details>
-<summary>Example: one Claude/Codex pair per repository</summary>
+The coding agent clones it in its sandbox and works there. Each conversation and each Task
+has its own sandbox; share work through Git commits and pull requests.
 
-Create `agents/repositories.py`:
+To have repositories cloned and ready in every new sandbox, list them in
+[app/sandbox.py](../app/sandbox.py):
 
 ```python
-from agno.agents.claude import ClaudeAgent
-from agno.agents.codex import CodexAgent
-from agno.sandbox import Repository
-
-from app.sandbox import sandbox_provider
-from db import get_postgres_db
-
-sandbox = sandbox_provider()
-if sandbox is None:
-    raise ValueError("Configure a sandbox in app/sandbox.py first.")
-db = get_postgres_db()
-
-
-def create_repository_agents(slug: str, url: str, branch: str = "main"):
-    repository = Repository(url, branch=branch)
-    return [
-        ClaudeAgent(
-            id=f"{slug}-claude",
-            name=f"{slug.title()} Claude",
-            model="claude-opus-5-5",
-            db=db,
-            sandbox=sandbox,
-            repository=repository,
-            system_prompt={"type": "preset", "preset": "claude_code"},
-            permission_mode="acceptEdits",
-        ),
-        CodexAgent(
-            id=f"{slug}-codex",
-            name=f"{slug.title()} Codex",
-            model="gpt-6.1-sol",
-            db=db,
-            sandbox=sandbox,
-            repository=repository,
-            sandbox_mode="workspace-write",
-        ),
-    ]
+REPOSITORIES = [Repository("https://github.com/YOUR-ORG/YOUR-REPO", branch="main")]
 ```
 
-In `app/main.py`, import `create_repository_agents` from `agents.repositories` and
-add these entries to the existing `AgentOS` agent list, preserving your other agents:
-
-```python
-agents=[
-    # Keep your existing agents here.
-    *create_repository_agents("platform", "https://github.com/YOUR-ORG/agent-platform"),
-    *create_repository_agents("website", "https://github.com/YOUR-ORG/website"),
-],
-```
-
-This adds **Platform Claude**, **Platform Codex**, **Website Claude**, and **Website Codex**.
-Remove either constructor if you only want one coding agent per repository. Add their
-suggested prompts to [app/config.yaml](../app/config.yaml), then format and redeploy.
-
-</details>
-
-Each conversation has its own checkout and sandbox state. Share work through Git
-commits and PRs. Scope GitHub credentials to the intended repositories; different
-agent IDs do not restrict a shared token's access.
+The list saves the coding agent a step. It does not limit what the coding agent may clone:
+the GitHub token does, so scope the token to the repositories you mean.
 
 ## Scaling
 

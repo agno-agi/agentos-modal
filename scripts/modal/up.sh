@@ -17,7 +17,7 @@
 #    pause → env-sync.sh uploads every key in the env file (model
 #    credentials such as ANTHROPIC_API_KEY included) and deploys the final env.
 #
-#    Optional AgentCore engineering uses S3 checkpoints; see docs/harnesses.md.
+#    Optional AgentCore sandboxes use S3 checkpoints; see docs/coding-agents.md.
 #
 #    Prerequisites:
 #      - modal CLI (`pip install modal` or `uv tool install modal`) +
@@ -25,7 +25,8 @@
 #      - neonctl (`npm i -g neonctl` or `brew install neonctl`) +
 #        `neonctl auth` completed
 #      - OPENAI_API_KEY set in environment (or .env / .env.production);
-#        ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN there too for Claude Engineer
+#        a coding agent's sign-in there too (CLAUDE_1_OAUTH_TOKEN or
+#        ANTHROPIC_API_KEY for claude-1; see example.env)
 #
 ############################################################################
 
@@ -156,7 +157,9 @@ write_modal_secret() {
         "PGSSLMODE=require"
     )
     [[ -n "$ANTHROPIC_API_KEY" ]] && args+=("ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}")
-    [[ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]] && args+=("CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN}")
+    [[ -n "$CLAUDE_1_OAUTH_TOKEN" ]] && args+=("CLAUDE_1_OAUTH_TOKEN=${CLAUDE_1_OAUTH_TOKEN}")
+    [[ -n "$CODEX_1_AUTH_JSON" ]] && args+=("CODEX_1_AUTH_JSON=${CODEX_1_AUTH_JSON}")
+    [[ -n "$CODEX_1_ACCESS_TOKEN" ]] && args+=("CODEX_1_ACCESS_TOKEN=${CODEX_1_ACCESS_TOKEN}")
     [[ -n "$AGENTOS_URL" ]] && args+=("AGENTOS_URL=${AGENTOS_URL}")
     [[ -n "$MCP_CONNECT_SECRET" ]] && args+=("MCP_CONNECT_SECRET=${MCP_CONNECT_SECRET}")
     [[ -n "$JWT_VERIFICATION_KEY" ]] && args+=("JWT_VERIFICATION_KEY=${JWT_VERIFICATION_KEY}")
