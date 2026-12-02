@@ -1,33 +1,38 @@
-# AgentOS: The self-driving agent platform
+# AgentOS: an agent platform for your team, on your own cloud
 
-Build agents for your company, product, or customers. Run them as durable
-services on AgentOS. Put them to work automating company operations.
+AgentOS is an open-source agent platform that runs on your own cloud. You talk to one
+agent, **Super Agent**. It runs the others: the agents, teams and workflows you build,
+and Claude Code and Codex working as coding agents on your repositories. Ask it for an
+answer, for a new agent, or for a piece of work that it tracks until a person has
+reviewed it.
 
-- **Build** agents with the Agno, Claude Agent, or Codex SDKs. Combine agents into
-  teams and workflows.
-- **Run** agents as durable services with built-in API and MCP. AgentOS handles
-  authentication, role-based access, human approvals, scheduling, and durable execution.
-- **Automate** company operations with CompanyOS. Give agents responsibilities,
-  organize work into projects and tasks, and configure recurring routines. People set
-  direction and review results; agents own and execute.
+This repository is the server's configuration: which agents it serves, what Super Agent
+can use, where it stores its data and how it is deployed. To change your platform, change
+this repository, review the change and deploy it.
 
-Built with [Agno](https://github.com/agno-agi/agno), this template gives you a working
-agent platform that you can run locally or deploy to Modal (+ Neon Postgres).
+Built with [Agno](https://github.com/agno-agi/agno), it gives you:
 
-Use your agents in:
+- **Super Agent**, the one agent your team talks to: in the AgentOS UI, in Slack or
+  through MCP.
+- **Agents, teams and workflows** you build in Python, in Studio or by asking Super Agent.
+- **Coding agents**: Claude 1 (Claude Code) and Codex 1 (Codex), switched on in
+  `app/main.py`.
+- **Company**: Goals, Projects, Tasks and scheduled Routines, so work is on record and a
+  person reviews it.
+- **Your own database and roles**: conversations, memory and knowledge stay in your
+  PostgreSQL, and roles decide who can do what.
+- **An API and MCP server** to use your agents from your products, Claude and ChatGPT.
 
-1. **Your product:** call them through the REST API.
-2. **Claude and ChatGPT:** connect through the MCP server.
-3. **Slack:** connect a Slack app to talk to OS Manager from your workspace.
+The platform does not update itself. A weekly Routine checks whether this template has
+moved to a newer Agno and proposes the upgrade as a Task. A coding agent can then prepare the
+change for you to review, merge and deploy.
 
-Run your platform in your own cloud and keep your data in your own PostgreSQL database.
-Use the [AgentOS UI](https://os.agno.com) to review conversations, inspect traces,
-manage knowledge, and track your agents' work. Build agents with code, use Studio,
-or chat with OS Manager.
+Use the [AgentOS UI](https://os.agno.com) to chat with agents, inspect runs and traces,
+and track their work. This template runs locally with Docker and deploys to Modal with Neon PostgreSQL.
 
 ## Get started
 
-Give this prompt to your coding agent:
+Give this prompt to Claude Code, Codex or another coding agent on your computer:
 
 ```text
 Help me set up my agent platform and build my first agent.
@@ -36,30 +41,13 @@ Clone https://github.com/agno-agi/agentos-modal into a folder called agent-platf
 cd into it, and follow .agents/skills/setup-platform/SKILL.md.
 ```
 
-It checks Docker, helps you add your API key, starts the platform, and walks you
-through building your first agent. Already cloned the repo? Ask your coding agent
-to run the `/setup-platform` skill.
+It checks Docker, helps you configure your API key, starts the platform and gets Super
+Agent answering. Your first agent is then one request to Super Agent. If you've already
+cloned the repo, ask it to run `/setup-platform`.
 
-## Coding agents
+### Or run it yourself
 
-The platform includes **Claude Engineer** and **Codex Engineer**, disabled by default.
-They can read code, make changes, and run commands. Enable them in `app/main.py`.
-Follow the [harness setup guide](docs/harnesses.md) for the steps.
-
-Once enabled, chat with a coding agent in AgentOS or ask OS Manager to use one:
-
-> Ask Codex Engineer to review this project and suggest improvements. Don't change any files yet.
-
-Without a sandbox, coding agents run on the API host with its file and credential
-access. For isolation and checkpoint recovery, set up a
-[Docker or AgentCore sandbox](docs/harnesses.md#sandboxes-and-checkpoints).
-
-## Run locally
-
-You'll need Git, Docker with Compose, and an OpenAI API key.
-Make sure Docker is running, then run the commands below in your terminal.
-
-### 1. Start the platform
+You'll need Git, Docker, and an OpenAI API key.
 
 ```sh
 git clone https://github.com/agno-agi/agentos-modal agent-platform
@@ -67,86 +55,173 @@ cd agent-platform
 cp example.env .env
 ```
 
-Open `.env` and set `OPENAI_API_KEY`, then start the platform:
+Set `OPENAI_API_KEY` in `.env`, then start the platform:
 
 ```sh
 docker compose up -d --build
 ```
 
-The first build can take a few minutes. When it's ready, open
-[http://localhost:8000/docs](http://localhost:8000/docs) to see the API.
+Once [localhost:8000/docs](http://localhost:8000/docs) loads:
 
-Check that AI apps can connect through MCP:
-
-```sh
-./scripts/mcp_check.sh
-```
-
-The check should report `9 tools; required tools available`.
-
-### 2. Connect the UI
-
-1. Open [os.agno.com](https://os.agno.com) and sign in.
+1. Sign in at [os.agno.com](https://os.agno.com).
 2. Choose **Connect OS**, select a local connection, and enter `http://localhost:8000`.
-3. Name it **Local AgentOS**, then open the chat for **OS Manager**.
+3. Open **Super Agent** and tell it what you're working on.
 
-### 3. Build your first agent
+## Put Super Agent to work
 
-Tell OS Manager what you want to build. For example:
+Super Agent is where every request starts. Give it a concrete one:
 
-> Help me build a daily briefing agent about the companies and topics I follow. Here's what I care about: …
+> Build an agent that turns meeting notes into decisions and action items, then run it on these notes: …
 
-Review what it proposes, then ask it to build and publish the agent.
-Refresh the Agents list and try it out. You can chat with your new agent directly
-or ask OS Manager to run it for you.
+Super Agent runs an agent you already have or builds one for the job. Agents it builds
+appear in the Agents list and are available through the API and MCP.
 
-## Build and improve your agents
+For work that takes more than one answer, ask it for a Project:
 
-You can keep working through OS Manager, use Studio, or edit Python files in this repo.
-The repo includes instructions, called skills, for common coding tasks.
-Ask your coding agent to follow the relevant skill:
+> Propose a Project to build a customer support agent. Break it into Tasks for my review.
 
-| What you want to do | Skill |
+The **Company** page keeps track of Goals, Projects, Tasks, and scheduled Routines.
+You can approve work, assign it, review results, and request changes there or through
+Super Agent. A Goal is a standing aim with no end date; a Project is an outcome that
+finishes; a Task is one piece of work for one agent; a Routine runs on a schedule and
+proposes work.
+
+This template includes a weekly maintenance Routine. It compares the Agno version this
+repository pins with the one the template pins and, when the template's is newer,
+proposes one Task: "Upgrade to Agno X". It proposes nothing else and accepts nothing. To see the
+proposal, ask Super Agent "What needs a decision?" or open the Company page.
+
+### Super Agent reads GitHub
+
+Set `GITHUB_READ_TOKEN` (or `GH_TOKEN`) and Super Agent can read GitHub itself: a pull
+request, its diff and checks, files, issues and code search. Ask it:
+
+> What does https://github.com/YOUR-ORG/YOUR-REPO/pull/123 change, and is it safe to merge?
+
+It is given functions that read only: it cannot push, comment or open anything. It reads
+whatever the token can read, for every person who can chat with it, so scope the token to
+the repositories you mean. A fine-grained token with **Contents**, **Pull requests** and
+**Commit statuses** set to **Read-only** is recommended; add **Issues** for it to read
+issues. On a private repository, reading CI results may need a classic token with `repo`
+or a GitHub App; Super Agent says so when it could not read the checks. Without a token
+the platform starts as before and Super Agent says it has no GitHub access.
+
+## Skills
+
+This repository includes skills for changing it. Ask the coding agent on your computer
+to follow the one that fits:
+
+| Task | Skill |
 | --- | --- |
 | Build an agent | [/create-agent](.agents/skills/create-agent/SKILL.md) |
-| Add a tool, change behavior, or fix a bug | [/extend-agent](.agents/skills/extend-agent/SKILL.md) |
-| Write tests for your agent's answers | [/create-evals](.agents/skills/create-evals/SKILL.md) |
-| Harden an agent with simulations and targeted fixes | [/improve](.agents/skills/improve/SKILL.md) |
-| Check the repo before sharing or releasing it | [/review-and-improve](.agents/skills/review-and-improve/SKILL.md) |
+| Add tools, change behavior, or fix a bug | [/extend-agent](.agents/skills/extend-agent/SKILL.md) |
+| Write evals | [/create-evals](.agents/skills/create-evals/SKILL.md) |
+| Find weaknesses and improve reliability | [/improve](.agents/skills/improve/SKILL.md) |
+| Review the repository before release | [/review-and-improve](.agents/skills/review-and-improve/SKILL.md) |
 
-If you write an agent in Python, put it in `agents/` and add it to
-[app/main.py](app/main.py) so the platform can run it. Set its description and
-suggested prompts in [app/config.yaml](app/config.yaml). To make a tool or model
-available in Studio, add it to [app/registry.py](app/registry.py).
+## Coding agents
 
-You can give agents documents to search, a notebook to keep notes, and memory
-to remember each user.
+The platform has two coding agents: **Claude 1** (`claude-1`, Claude Code) and **Codex 1**
+(`codex-1`, Codex). Ask Super Agent to give one a piece of work, or talk to one directly
+in AgentOS.
 
-## Company
+Each is on when its factory is in the `agents` list in `app/main.py`. The
+[coding agents guide](docs/coding-agents.md) covers turning them on, their sign-ins and
+sandboxes.
 
-CompanyOS organizes the work you delegate to agents. A Product defines an ongoing
-area of responsibility, a Project groups related work toward a goal, and a Task
-describes a specific job to complete. Routines give agents instructions to carry
-out on a schedule.
+Once enabled, ask Super Agent:
 
-This template includes an `AgentOS` Product for improving the platform itself,
-with a daily review routine scheduled for 09:00 UTC. It is disabled by default;
-enable it from the Company page in the AgentOS UI. Company Manager reads the
-code and Agno release notes, then proposes up to three Tasks for you to review.
-The review is instructed to suggest work and leave approval and execution to you.
+> Ask codex-1 to review this project and suggest improvements. Don't change any files yet.
 
-Scheduled reviews use your model API keys and incur usage costs. Check the saved
-schedule and run history in Company to see when a review will run and what it did.
+Without a sandbox, coding agents run on the API host with its file and credential access.
+[Sandboxes](docs/coding-agents.md#sandboxes-and-checkpoints) provide isolated execution
+and checkpoint recovery.
 
-[app/company.py](app/company.py) sets the initial review instructions and schedule.
-Once they're saved in the database, update the saved Routine to change them;
-editing the Python file alone won't change an existing Routine.
+The maintenance Routine's upgrade Task changes this repository, so it needs a coding
+agent. Accept the proposal in chat and Super Agent suggests one. With no coding agent
+on, bring the upgrade in yourself with `git pull upstream main`.
 
-## Make it yours
+### Sign a coding agent in: a plan or an API key
 
-To save your work in your own GitHub repository, create an empty private repo.
-From a fresh clone of this template, run the commands below with your repo URL.
-This makes `origin` your repo and keeps the original template as `upstream`:
+Each coding agent is one worker with one sign-in of its own. Both ways are supported:
+
+- **A plan you already pay for.** `claude-1` runs on a Claude plan with
+  `CLAUDE_1_OAUTH_TOKEN`. `codex-1` runs on a ChatGPT plan with `CODEX_1_AUTH_JSON`, or
+  with `CODEX_1_ACCESS_TOKEN` on ChatGPT Enterprise. The work is billed to that plan.
+- **An API key.** With no plan sign-in, `claude-1` uses `ANTHROPIC_API_KEY` and `codex-1`
+  uses `OPENAI_API_KEY`, the key the platform already has. The work is billed at API
+  prices.
+
+Which one a coding agent uses:
+
+| What is set | What it uses |
+| --- | --- |
+| A plan sign-in and an API key | The plan. The coding agent is never given the API key, on the API host or in a sandbox. Your other agents still use the key. |
+| An API key and no plan sign-in | The API key. For `codex-1` this is every time you give it no plan sign-in, because `OPENAI_API_KEY` is always set. |
+| Neither (`claude-1` only) | Nothing: it has no way to sign in and its run fails. |
+| A plan sign-in that is empty, expired or refused | Nothing: its run fails and says so. It does not switch to the API key. |
+
+Set these in `.env` locally and run `docker compose up -d`, or set them in
+`.env.production` and run `./scripts/modal/env-sync.sh` for the deployed platform.
+`docker compose restart` does not read `.env` again.
+
+**`claude-1`: `CLAUDE_1_OAUTH_TOKEN`.** On a computer with a browser and Claude Code
+installed, run:
+
+```sh
+claude setup-token
+```
+
+Approve it in the browser with the account whose Claude plan the coding agent should use, and
+paste the code the browser shows back into the terminal. The terminal then prints the
+OAuth token, which starts with `sk-ant-oat01-`. Copy that into `CLAUDE_1_OAUTH_TOKEN`; the
+coding agent passes it to Claude Code as `CLAUDE_CODE_OAUTH_TOKEN`. The OAuth token lasts one
+year and Claude Code does not save it anywhere, so keep it in your secret store.
+
+**`codex-1`: `CODEX_1_AUTH_JSON`.** This is the ChatGPT sign-in (`auth.json`), the way to
+put Codex on a ChatGPT plan today. On a computer with a browser and the Codex CLI
+installed, make a sign-in that only this coding agent will use, in a folder of its own,
+so it is not the sign-in on your laptop:
+
+```sh
+mkdir -p ~/.codex-1
+printf 'cli_auth_credentials_store = "file"\n' > ~/.codex-1/config.toml
+CODEX_HOME=~/.codex-1 codex login
+```
+
+Sign in with the account whose ChatGPT plan the coding agent should use. Put the contents of
+`~/.codex-1/auth.json` into `CODEX_1_AUTH_JSON`, on one line. In `.env`, wrap it in
+single quotes. Then delete `~/.codex-1`, and do not use that sign-in anywhere else:
+Codex replaces the tokens in it as it works, and the copy that is left behind stops
+working. The platform keeps the current copy, encrypted, in its database, so the setting
+only has to be right once. If `codex-1` ever fails to sign in, make a new sign-in the
+same way and replace the setting.
+
+**`codex-1` on ChatGPT Enterprise: `CODEX_1_ACCESS_TOKEN`.** A ChatGPT Enterprise
+workspace can issue Codex access tokens. If yours does, use one instead of the sign-in:
+on the workspace's **Access tokens** page, create a token with the **Codex** scope and an
+expiry, and put it in `CODEX_1_ACCESS_TOKEN`. The coding agent passes it to Codex as
+`CODEX_ACCESS_TOKEN`. Codex does not replace this token as it works, so nothing is stored
+and `codex-1` is not limited to one piece of work at a time. When it expires, create a
+new one and replace the setting. Set `CODEX_1_AUTH_JSON` or `CODEX_1_ACCESS_TOKEN`, not
+both: with both set AgentOS does not start. This path has not been run
+against a real Enterprise workspace.
+
+Treat these values like passwords. Never commit them or paste them into a chat.
+
+Two more things to know:
+
+- **`codex-1` on a ChatGPT sign-in does one piece of work at a time.** A second Task or queued run
+  waits for the first to finish. A direct request while it is working is answered with
+  "codex-1 is busy". `claude-1` is not limited.
+- **More coding agents.** Add `create_claude_agent(2)` or `create_codex_agent(2)` in
+  `app/main.py` for `claude-2` and `codex-2`. They read `CLAUDE_2_OAUTH_TOKEN` and
+  `CODEX_2_AUTH_JSON`. Give each its own sign-in; never share one between two coding agents.
+
+## Make this platform yours
+
+This repository is your platform's configuration, so keep it in a repository of your
+own. Create an empty private GitHub repository, then point this checkout at it:
 
 ```sh
 git remote rename origin upstream
@@ -154,20 +229,25 @@ git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
 git push -u origin HEAD
 ```
 
-Future pushes go to your repository. You can still fetch updates from `upstream`
-and review them before merging.
+Your work now goes to your repository; `upstream` keeps the template available for
+updates.
 
-If you use sandboxes, also set the repository URL and branch in
-[the sandbox configuration](docs/harnesses.md#sandboxes-and-checkpoints).
+Coding agents push with `GH_TOKEN`. Every coding agent run uses this one token, so a push carries
+the token's rights, not the rights of the person who asked. A coding agent works on any
+repository you name, and reaches every repository the token reaches. Use a
+[fine-grained token](docs/coding-agents.md#publish-changes-to-github) limited to the
+repositories you mean, that can push branches and open pull requests, with no admin rights,
+and protect `main` so nothing lands without a review.
 
 <a id="deploy-in-production"></a>
 
-## Deploy in production
+## Deploy to Modal
 
-Ask your coding agent to follow [deploy-platform](.agents/skills/deploy-platform/SKILL.md),
-or use the steps below.
+Ask the coding agent on your computer to follow
+[/deploy-platform](.agents/skills/deploy-platform/SKILL.md), or use the steps below.
 
-You'll need Modal CLI with `modal token new` completed, Neon CLI with `neonctl auth` completed, Python 3, and OpenSSL.
+You'll need the Modal CLI with `modal token new` completed, the Neon CLI with
+`neonctl auth` completed, Python 3 and OpenSSL.
 
 ### 1. Set your production settings
 
@@ -175,133 +255,106 @@ You'll need Modal CLI with `modal token new` completed, Neon CLI with `neonctl a
 [ -f .env.production ] || cp example.env .env.production
 ```
 
-Add `OPENAI_API_KEY` and any other model keys you use, such as `ANTHROPIC_API_KEY`
-or `CLAUDE_CODE_OAUTH_TOKEN` for Claude Engineer. Keep `RUNTIME_ENV=prd` or leave
-it unset. The scripts read `.env.production` before `.env` and upload every key
-in the file to the `agentos-secrets` Modal secret.
+Add `OPENAI_API_KEY` and whatever your agents need, such as `CLAUDE_1_OAUTH_TOKEN` or
+`ANTHROPIC_API_KEY` for `claude-1`. Keep `RUNTIME_ENV=prd` or leave it unset. The scripts
+read `.env.production` before `.env` and upload every key in the file to the
+`agentos-secrets` Modal secret.
 
-Set `NEON_ORG_ID` in `.env.production` (find it with `neonctl orgs list`). To use an existing database, fill in the `DB_*` settings instead. An existing database is not deleted by the teardown script unless its `NEON_PROJECT_ID` is recorded.
+Set `NEON_ORG_ID` in `.env.production` (find it with `neonctl orgs list`). To use an
+existing database, fill in the `DB_*` settings instead. An existing database is not
+deleted by the teardown script unless its `NEON_PROJECT_ID` is recorded.
 
-### 2. Deploy and set up authentication
+With a coding agent on and `SANDBOX_ENABLED = True` in `app/sandbox.py`, set up the
+[AgentCore sandbox](docs/coding-agents.md#aws-agentcore-sandbox) first and add its
+settings to `.env.production`: the Modal image selects `SANDBOX_PROVIDER=agentcore`, and
+the API does not start without them.
 
-Creates a Neon PostgreSQL database and a Modal secret, then deploys [modal_app.py](modal_app.py). The image is built from this checkout and runs in one always-warm container.
+### 2. Deploy and turn sign-in on
 
 ```sh
 ./scripts/modal/up.sh
 ```
 
-This creates or uses billed resources. Start with one API instance; see the
-[scaling guide](docs/scaling.md) for the optional multi-replica architecture. When the script shows the public URL and asks for a verification key:
+This creates a Neon PostgreSQL database and the Modal secret, then deploys
+[modal_app.py](modal_app.py): the image is built from this checkout and runs in one
+always-warm container. These are billed resources. When the script shows the public URL
+and asks for a verification key:
 
 1. Open [os.agno.com](https://os.agno.com), choose **Connect OS**, and select **Live**.
-2. Enter the public URL and enable token-based authorization.
+2. Enter the public URL and enable JWT authorization.
 3. Copy the full public verification key into the script's prompt.
 
-The script saves the key and connection settings in `.env.production`. If you
-skipped the prompt, save the quoted `JWT_VERIFICATION_KEY` there and run
-`./scripts/modal/env-sync.sh` to finish. Production requires a valid token
-to access agents and data.
+The script saves the key and connection settings in `.env.production`. If you skipped the
+prompt, save the quoted `JWT_VERIFICATION_KEY` there and run
+`./scripts/modal/env-sync.sh` to finish. Production does not start without the key.
 
 ### 3. Check the deployment
 
-Open `/health` and `/docs` on your public URL, then connect through the AgentOS UI.
-Check that `/agents` rejects requests without a token and works with a valid token.
+Open `/health` and `/docs` on your public URL, then connect through the AgentOS UI. Verify
+that `/agents` rejects requests without a token. `modal app logs agentos` shows the
+startup logs.
 
-Use the provider dashboard to review startup logs.
+With sign-in on, each new person starts with the `member` role, which can see and run
+your agents, teams and workflows. Only the `platform` role can run Super Agent, use
+Company and build components, so give it to the people who should have it, in the
+AgentOS UI's user management or through the `/authz` API. Slack follows the same roles:
+a sender without the `platform` role gets a private reply and no answer from Super Agent.
 
-### Connect your AI apps
-
-Use your public URL followed by `/mcp` as the connector URL in an AI app.
-When prompted, enter the `MCP_CONNECT_SECRET` saved in your production env file.
-For a supported coding client, run:
-
-```sh
-uvx agno connect --url https://YOUR-DOMAIN
-```
-
-Try asking OS Manager about the platform to check that the connection works.
+Production has its own database, so add your agents' documents there too. See
+[example.env](example.env) for the other settings, including the two that turn Slack on,
+and [scaling](docs/scaling.md) before adding API replicas.
 
 ### Update or remove the deployment
 
 | What you want to do | Command |
 | --- | --- |
 | Deploy code changes | `./scripts/modal/redeploy.sh` |
-| Upload production settings | `./scripts/modal/env-sync.sh` |
+| Upload production settings and redeploy | `./scripts/modal/env-sync.sh` |
 | Remove the deployment | `./scripts/modal/down.sh` |
 
-Removes the Modal app and managed secret, and deletes the Neon project when NEON_PROJECT_ID is recorded. Review the resources listed before confirming deletion.
+`down.sh` removes the Modal app and its secret, and deletes the Neon project, with all
+its data, when `NEON_PROJECT_ID` is recorded. Review the resources it lists before
+confirming.
 
-### Sandbox storage
+## Connect Claude, ChatGPT and other clients
 
-The API service needs no attached disk. Conversations, memories and Company work
-are stored in PostgreSQL. Without a sandbox, engineers run inside the API container;
-their edited files and native sessions can be lost on redeploy or replacement.
-Database conversation history does not reconstruct that working directory.
+Super Agent and your agents are also reachable over MCP. For Claude and ChatGPT, connect
+the client to `https://YOUR-DOMAIN/mcp` and enter `MCP_CONNECT_SECRET` on the consent
+page. `up.sh` generates the secret and saves it in `.env.production`.
 
-For durable, isolated engineering, configure [AWS AgentCore and S3](docs/harnesses.md#aws-agentcore-sandbox).
-S3 stores the last saved workspace and native-session checkpoint. Recovery does
-not preserve unfinished edits at the instant of a crash or replay external actions
-safely. AWS is optional for getting started. Local Docker isolation is also
-available in the [sandbox guide](docs/harnesses.md#local-docker-sandbox).
+For Claude Code, Codex and Cursor on your computer:
 
-Before running multiple API instances, follow [Scaling](docs/scaling.md).
+```sh
+uvx agno connect --url https://YOUR-DOMAIN
+```
 
-### Coding agent backend
+## Local development
 
-The Modal image selects `SANDBOX_PROVIDER=agentcore`. Add it and the host settings
-from `scripts/aws.py status` to `.env.production`, sync with
-`./scripts/modal/env-sync.sh`, then run `./scripts/modal/redeploy.sh`. These settings
-are carried by the existing Modal secret; keep local provisioning profiles out.
-
-Enable coding agents and `SANDBOX_ENABLED` in code only after completing the
-[harness setup](docs/harnesses.md); retain production JWT settings.
-
-## Verify and develop
-
-To check your Python code and test agent responses, install [uv](https://docs.astral.sh/uv/)
-and run these commands from the project folder. Keep the local platform running.
-If another Python environment is active, run `deactivate` first.
+Install [uv](https://docs.astral.sh/uv/), then create and activate a virtual environment
+from the repository root. If another environment is active, run `deactivate` first.
 
 ```sh
 ./scripts/venv_setup.sh
 source .venv/bin/activate
+```
+
+The setup script installs the platform's dependencies and the development tools into `.venv`.
+After making changes, format your code and check formatting, lint, and types:
+
+```sh
+./scripts/format.sh
 ./scripts/validate.sh
+```
+
+With PostgreSQL running, test Super Agent with the smoke evals. These spend model
+calls and save results in the database:
+
+```sh
 python -m evals --tag smoke
 ```
 
-`validate.sh` checks Python formatting, lint rules, and types. The smoke tests ask
-OS Manager to explain setup, check platform health, and explain agent memory.
-They use your model API keys and save results in the database for review in the UI.
-PostgreSQL must be running, even when you only want to list the tests.
+Add cases in [evals/cases.py](evals/cases.py). Use `./scripts/mcp_check.sh` to check
+the running MCP server without a model call.
 
-Add your own cases in [evals/cases.py](evals/cases.py), or use
-[/create-evals](.agents/skills/create-evals/SKILL.md). To save a report, add
-`--json-output tmp/evals.json`. To run one case, use `--name CASE_NAME`.
-Evals use your application's database and workspace; agents can call tools during a test.
-
-Change dependencies in `pyproject.toml`, then run `./scripts/generate_requirements.sh`.
-Commit the updated `requirements.txt` and rebuild the API and any sandbox image you use.
-See [AGENTS.md](AGENTS.md) for the code layout and development conventions.
-
-## Configuration
-
-[example.env](example.env) shows the main settings. Start with `OPENAI_API_KEY`;
-add the others when you need them. Use `.env` locally and `.env.production` for deployment.
-
-| Setting | What it's for |
-| --- | --- |
-| `OPENAI_API_KEY` | OS Manager, embeddings, and Codex Engineer. |
-| `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` | Claude Engineer. |
-| `SLACK_BOT_TOKEN` and `SLACK_SIGNING_SECRET` | Connect OS Manager to Slack. Set both. |
-| `PARALLEL_API_KEY` | Optional web search key. Without it, search uses Parallel's MCP server without an API key. |
-| `JWT_VERIFICATION_KEY` or `JWT_JWKS_FILE` | Check login tokens in production. A JWKS file must be available on the server. |
-| `AGENTOS_URL` | Public URL used by scheduled jobs and MCP. Deployment scripts save it for you. |
-| `MCP_CONNECT_SECRET` | Connect browser MCP clients. Deployment scripts generate it for you. |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_DATABASE` | PostgreSQL connection settings. Local Compose configures these for you. |
-| `RUNTIME_ENV` | `prd` by default. Local Compose uses `dev`, which disables token checks. |
-
-## Learn more
-
-- [Agno documentation](https://docs.agno.com)
-- [Agno on GitHub](https://github.com/agno-agi/agno)
-- [AgentOS UI](https://os.agno.com)
+See [AGENTS.md](AGENTS.md) for development conventions and
+[Agno documentation](https://docs.agno.com) for framework guides.
