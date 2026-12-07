@@ -164,16 +164,16 @@ skill; [docs/coding-agents.md](docs/coding-agents.md) is the reference. When cha
 
 ## Production
 
-The deployment target is Modal with Neon PostgreSQL, through `modal_app.py`, `scripts/modal/`
-and the [deploy-platform](.agents/skills/deploy-platform/SKILL.md) skill. Run one API instance
-with persistent PostgreSQL, and read [docs/scaling.md](docs/scaling.md) before adding replicas.
+The deployment target is Modal with Neon PostgreSQL, through `modal_app.py`, `scripts/modal/` and the
+[deploy-platform](.agents/skills/deploy-platform/SKILL.md) skill. Run one API instance with
+persistent PostgreSQL, and read [docs/scaling.md](docs/scaling.md) before adding replicas.
 Settings come from `.env.production`, uploaded to the `agentos-secrets` Modal secret. Never
 deploy `RUNTIME_ENV=dev`: `up.sh` pauses for the JWT verification key, and `prd` without it
 does not start.
 
 Removing a declaration does not remove saved records. Before renaming or removing a
 component, check saved schedules and Studio references, and keep existing sessions, notes and
-Company work.
+CompanyOS work.
 
 ## Verification
 
