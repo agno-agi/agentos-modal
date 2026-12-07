@@ -73,7 +73,7 @@ ${line}"
     current_value="${current_value%\'}"
 
     case "$current_key" in
-        NEON_*)
+        NEON_*|AWS_PROFILE|MCP_CONNECT_SECRET)
             # Provisioning config for the scripts, not app environment.
             ;;
         OPENAI_API_KEY)
