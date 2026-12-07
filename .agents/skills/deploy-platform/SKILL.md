@@ -15,7 +15,7 @@ You are done when the deployed platform runs with `RUNTIME_ENV=prd`, `/health` a
 `/agents` refuses a request with no token, and the AgentOS UI connects and gets an answer
 from Super Agent. Say which of these you checked yourself and which the person told you.
 
-Never print credentials or `MCP_CONNECT_SECRET`. The JWT verification key is public.
+Never print credentials. The JWT verification key is public.
 
 ## 1. Tools and settings
 
