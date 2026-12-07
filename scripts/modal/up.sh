@@ -278,7 +278,7 @@ if [[ -z "$MCP_CONNECT_SECRET" ]]; then
     export MCP_CONNECT_SECRET
     ENV_FILE="${ENV_FILE:-.env.production}"
     persist_env_var MCP_CONNECT_SECRET "$MCP_CONNECT_SECRET" "$ENV_FILE"
-    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Modal secret (shown in the summary below)${NC}"
+    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Modal secret${NC}"
 fi
 
 AUTH_REQUIRES_JWT=1
@@ -335,11 +335,10 @@ echo -e "${DIM}URL:            ${APP_URL}  (docs at /docs, MCP at /mcp)${NC}"
 echo -e "${DIM}Logs:           modal app logs agentos${NC}"
 echo -e "${DIM}Sync env vars:  ./scripts/modal/env-sync.sh${NC}"
 [[ -n "$APP_URL" ]] && echo -e "${DIM}Connect apps:   uvx agno connect --url ${APP_URL}${NC}"
-if [[ -n "$APP_URL" && -n "$MCP_CONNECT_SECRET" ]]; then
+if [[ -n "$APP_URL" ]]; then
     echo -e "${DIM}Chat apps:      add ${APP_URL}/mcp as a custom connector in claude.ai / ChatGPT${NC}"
     echo -e "${DIM}                (leave the optional OAuth client ID/secret fields empty).${NC}"
-    echo -e "${DIM}                Then click Connect and approve the consent page with this secret:${NC}"
-    echo -e "${BOLD}                ${MCP_CONNECT_SECRET}${NC}"
+    echo -e "${DIM}                Sign in with Agno and approve the connection.${NC}"
 fi
 echo -e "${DIM}Teardown:       ./scripts/modal/down.sh${NC}"
 echo ""

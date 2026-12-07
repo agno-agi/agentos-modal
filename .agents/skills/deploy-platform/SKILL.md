@@ -32,7 +32,7 @@ Never print credentials or `MCP_CONNECT_SECRET`. The JWT verification key is pub
 Before deploying, read [`app/sandbox.py`](../../../app/sandbox.py) and the `agents` list in
 [`app/main.py`](../../../app/main.py). With a coding agent listed and `SANDBOX_ENABLED = True`,
 the image's `SANDBOX_PROVIDER=agentcore` stops the API from starting until the AWS settings
-in [docs/coding-agents.md](../../../docs/coding-agents.md#aws-agentcore-sandbox) are in
+in [docs/coding-agents.md](../../../docs/agentcore.md) are in
 `.env.production`. Do that setup first, or deploy with sandboxes off and add them later.
 
 ## 2. First deploy or update
@@ -52,7 +52,7 @@ both, the database's data included. Then run:
 
 It creates the Neon project and saves `NEON_PROJECT_ID` and `DB_*` to the env file, writes
 the `agentos-secrets` Modal secret, deploys, saves `AGENTOS_URL`
-(`https://<workspace>--agentos.modal.run`), generates `MCP_CONNECT_SECRET`, then pauses for
+(`https://<workspace>--agentos.modal.run`), then pauses for
 the JWT verification key and deploys again with every key in the env file.
 
 ## 3. Sign-in
@@ -64,9 +64,7 @@ the prompt. Run without a terminal, the script cannot ask: save the whole PEM as
 multi-line `JWT_VERIFICATION_KEY` in `.env.production` and run `./scripts/modal/env-sync.sh`.
 With `prd` and no key the API refuses to start.
 
-For Claude and ChatGPT to connect over MCP, the client connects to `<AGENTOS_URL>/mcp` and
-the person enters `MCP_CONNECT_SECRET` from the env file on the consent page. Coding clients
-use `uvx agno connect --url <AGENTOS_URL>`.
+Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
 
 ## 4. Check it
 
@@ -92,7 +90,7 @@ records are not there until they are added there.
 | Settings in `.env.production` | `./scripts/modal/env-sync.sh`, which rewrites the secret from the file and redeploys |
 
 `env-sync.sh` replaces the whole secret, so a key removed from the file is removed from the
-deployment; keep `JWT_VERIFICATION_KEY`, `AGENTOS_URL`, `MCP_CONNECT_SECRET` and `DB_*` in
+deployment; keep `JWT_VERIFICATION_KEY`, `AGENTOS_URL` and `DB_*` in
 it. Keep the database: every conversation, agent built in Studio and Company record is in it.
 An Agno upgrade may need a database migration after the deploy; see "Upgrading Agno" in
 [AGENTS.md](../../../AGENTS.md#upgrading-agno).
