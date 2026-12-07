@@ -32,7 +32,7 @@ Never print credentials. The JWT verification key is public.
 Before deploying, read [`app/sandbox.py`](../../../app/sandbox.py) and the `agents` list in
 [`app/main.py`](../../../app/main.py). With a coding agent listed and `SANDBOX_ENABLED = True`,
 the image's `SANDBOX_PROVIDER=agentcore` stops the API from starting until the AWS settings
-in [docs/coding-agents.md](../../../docs/agentcore.md) are in
+in [docs/agentcore.md](../../../docs/agentcore.md) are in
 `.env.production`. Do that setup first, or deploy with sandboxes off and add them later.
 
 ## 2. First deploy or update
@@ -57,14 +57,20 @@ the JWT verification key and deploys again with every key in the env file.
 
 ## 3. Sign-in
 
-When `up.sh` shows the URL and asks for the key: in
-[AgentOS](https://os.agno.com/?ref=modal-template), the person creates a **Live** connection
-with that URL, enables JWT authorization for it and copies the public verification key into
-the prompt. Run without a terminal, the script cannot ask: save the whole PEM as a quoted
+Use the URL shown by `up.sh`.
+
+In [AgentOS](https://os.agno.com/?ref=modal-template), the person creates a **Live**
+connection with the public URL, enables JWT authorization for it (when connecting, or later
+from the OS Settings page) and copies the public verification key.
+
+Paste the key at the prompt. Without a terminal, save the whole PEM as a quoted
 multi-line `JWT_VERIFICATION_KEY` in `.env.production` and run `./scripts/modal/env-sync.sh`.
 With `prd` and no key the API refuses to start.
 
-Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
+To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
+and approve the connection. Use the same public origin registered in the AgentOS UI.
+Coding clients can use `uvx agno connect --url <AGENTOS_URL>`. People who previously
+connected with a shared secret will need to reconnect and sign in.
 
 ## 4. Check it
 
@@ -74,13 +80,15 @@ A finished `modal deploy` is not a working deployment. Read `modal app logs agen
 - `/agents` with no token is refused.
 - The AgentOS UI connects and Super Agent answers the person. With sign-in on, a new person
   has the `member` role, which runs agents but not Super Agent; Super Agent needs the
-  `platform` role. [Deploy to Modal](../../../README.md#deploy-to-modal) in the README says
-  how to give it.
+  `platform` role. Give it to the people who should have it in the AgentOS UI's user
+  management, or through the `/authz` API.
 - With MCP set up: a POST to `/mcp` with no token is refused and the person's client
   connects. A plain `GET /mcp` shows nothing either way.
 
-Production has its own database. Agents built by Super Agent locally, documents and Company
+Production has its own database. Agents built by Super Agent locally, documents and CompanyOS
 records are not there until they are added there.
+
+See [Deploy to Modal](../../../README.md#deploy-to-modal) for the production role setup.
 
 ## Updating
 
@@ -91,10 +99,10 @@ records are not there until they are added there.
 
 `env-sync.sh` replaces the whole secret, so a key removed from the file is removed from the
 deployment; keep `JWT_VERIFICATION_KEY`, `AGENTOS_URL` and `DB_*` in
-it. Keep the database: every conversation, agent built in Studio and Company record is in it.
+it. Keep the database: every conversation, agent built in Studio and CompanyOS record is in it.
 An Agno upgrade may need a database migration after the deploy; see "Upgrading Agno" in
 [AGENTS.md](../../../AGENTS.md#upgrading-agno).
 
-Sandboxes for coding agents on the deployed platform are in
-[docs/coding-agents.md](../../../docs/coding-agents.md), and more than one API instance in
-[docs/scaling.md](../../../docs/scaling.md).
+To enable hosted coding agents, follow [setup-coding-agents](../setup-coding-agents/SKILL.md).
+See [docs/coding-agents.md](../../../docs/coding-agents.md) for sandbox configuration.
+See [docs/scaling.md](../../../docs/scaling.md) before adding API replicas.
