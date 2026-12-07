@@ -23,7 +23,7 @@ managed by ``scripts/modal/up.sh`` / ``env-sync.sh`` (it carries every key
 in the env file: OPENAI_API_KEY and any coding agent sign-in, the
 discrete DB_* values for Neon, PGSSLMODE=require — Neon requires TLS and
 libpq honors the env var, so the portable core needs no change — AGENTOS_URL
-+ MCP_CONNECT_SECRET for MCP OAuth, and JWT config once minted).
+for MCP sign-in, and the JWT verification key).
 
 Optional AgentCore sandboxes for coding agents use S3 checkpoints without an API
 volume. See docs/coding-agents.md for setup and docs/scaling.md before adding replicas.

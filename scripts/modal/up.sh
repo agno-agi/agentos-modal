@@ -13,8 +13,7 @@
 #    (serverless Postgres with pgvector). up.sh: create the Neon project
 #    (once; NEON_PROJECT_ID + DB_* persist to your env file) → write the
 #    agentos-secrets Modal secret → `modal deploy` → pin AGENTOS_URL →
-#    generate MCP_CONNECT_SECRET (chat-app OAuth) when missing → JWT
-#    pause → env-sync.sh uploads every key in the env file (model
+#    JWT pause → env-sync.sh uploads every key in the env file (model
 #    credentials such as ANTHROPIC_API_KEY included) and deploys the final env.
 #
 #    Optional AgentCore sandboxes use S3 checkpoints; see docs/coding-agents.md.
@@ -161,12 +160,16 @@ write_modal_secret() {
     [[ -n "$CODEX_1_AUTH_JSON" ]] && args+=("CODEX_1_AUTH_JSON=${CODEX_1_AUTH_JSON}")
     [[ -n "$CODEX_1_ACCESS_TOKEN" ]] && args+=("CODEX_1_ACCESS_TOKEN=${CODEX_1_ACCESS_TOKEN}")
     [[ -n "$AGENTOS_URL" ]] && args+=("AGENTOS_URL=${AGENTOS_URL}")
-    [[ -n "$MCP_CONNECT_SECRET" ]] && args+=("MCP_CONNECT_SECRET=${MCP_CONNECT_SECRET}")
     [[ -n "$JWT_VERIFICATION_KEY" ]] && args+=("JWT_VERIFICATION_KEY=${JWT_VERIFICATION_KEY}")
     [[ -n "$JWT_JWKS_FILE" ]] && args+=("JWT_JWKS_FILE=${JWT_JWKS_FILE}")
     [[ -n "$PARALLEL_API_KEY" ]] && args+=("PARALLEL_API_KEY=${PARALLEL_API_KEY}")
     [[ -n "$SLACK_BOT_TOKEN" ]] && args+=("SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN}")
     [[ -n "$SLACK_SIGNING_SECRET" ]] && args+=("SLACK_SIGNING_SECRET=${SLACK_SIGNING_SECRET}")
+    for key in AGENTCORE_RUNTIME_ARN AGENTCORE_CHECKPOINT_BUCKET AGENTCORE_CHECKPOINT_PREFIX AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN GH_TOKEN AGENTOS_PROACTIVE_CHANNEL; do
+        if [[ -n "$ENV_FILE" && -n "${!key:-}" ]] && grep -q "^${key}=" "$ENV_FILE"; then
+            args+=("${key}=${!key}")
+        fi
+    done
     modal secret create --force agentos-secrets "${args[@]}" > /dev/null
 }
 
@@ -269,18 +272,6 @@ if [[ -z "$AGENTOS_URL" ]]; then
     echo -e "${DIM}Set AGENTOS_URL=${AGENTOS_URL}${NC}"
 fi
 
-# MCP OAuth — claude.ai and ChatGPT (web) connect over OAuth only, and the
-# consent page is gated by MCP_CONNECT_SECRET, so the user must create the secret manually.
-# We generate a secret on behalf of the user when the env file doesn't have one.
-# The second deploy below ships it via the agentos-secrets Modal secret.
-if [[ -z "$MCP_CONNECT_SECRET" ]]; then
-    MCP_CONNECT_SECRET="$(openssl rand -base64 32)"
-    export MCP_CONNECT_SECRET
-    ENV_FILE="${ENV_FILE:-.env.production}"
-    persist_env_var MCP_CONNECT_SECRET "$MCP_CONNECT_SECRET" "$ENV_FILE"
-    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Modal secret${NC}"
-fi
-
 AUTH_REQUIRES_JWT=1
 [[ "${RUNTIME_ENV:-prd}" == "dev" ]] && AUTH_REQUIRES_JWT=""
 
@@ -315,8 +306,7 @@ if [[ -n "$AUTH_REQUIRES_JWT" && -z "$JWT_VERIFICATION_KEY" && -z "$JWT_JWKS_FIL
     echo -e "${DIM}JWT_VERIFICATION_KEY to ${ENV_FILE:-.env.production} and run ./scripts/modal/env-sync.sh.${NC}"
 fi
 
-# Second deploy: the secret now carries AGENTOS_URL + MCP_CONNECT_SECRET
-# (+ JWT if minted). Secrets are read at container start, so a redeploy
+# The final secret carries AGENTOS_URL and the JWT configuration. Secrets are read at container start, so a redeploy
 # applies them. The env file is the source of truth, so env-sync.sh owns
 # this write: it uploads every key in the file (the model credentials the
 # README asks for included) rather than the fixed list above.
