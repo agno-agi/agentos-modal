@@ -102,10 +102,10 @@ Open `/health` and `/docs` on your public URL, then connect through the AgentOS 
 that `/agents` rejects requests without a token. `modal app logs agentos` shows the
 startup logs.
 
-With sign-in on, each new person starts with the `member` role, which can see and run
-your agents, teams and workflows. Only the `platform` role can run Super Agent, use
-Company and build components, so give it to the people who should have it, in the
-AgentOS UI's user management or through the `/authz` API. Slack follows the same roles:
+New users get the `platform` role by default and can run Super Agent, use Company and build
+components. Before onboarding external users, set `default_role` to `member` in
+[app/auth.py](app/auth.py) and redeploy. Grant `platform` access as needed in the AgentOS UI
+or through the `/authz` API. Slack follows the same roles:
 a sender without the `platform` role gets a private reply and no answer from Super Agent.
 
 Production has its own database, so add your agents' documents there too. See
@@ -167,15 +167,18 @@ python -m evals --tag smoke
 
 ## Make this codebase yours
 
-Create an empty private repository on GitHub, then push this one to it:
+Create an empty private repository on GitHub and use the commands below to commit and
+push your changes. Your new repository will start with one commit containing those files.
 
 ```sh
 git remote rename origin upstream
 git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
-git push -u origin HEAD
+git branch -m main template-main
+git checkout --orphan main HEAD
+# Use git add <path> for any new or modified files you want to include.
+git commit -m "Initialize agent platform"
+test "$(git rev-list --count main)" = 1 && git push -u origin main
 ```
-
-Your code now lives in your repository. The template stays available as `upstream`, so you can pull its updates later.
 
 ## Learn more
 
