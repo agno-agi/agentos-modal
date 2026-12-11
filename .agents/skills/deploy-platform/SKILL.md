@@ -1,6 +1,6 @@
 ---
 name: deploy-platform
-description: Deploy this AgentOS to Modal with Neon PostgreSQL through its scripts, turn on sign-in and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
+description: Deploy this AgentOS to Modal with Neon PostgreSQL through its scripts, configure the public URL for scheduling and MCP sign-in, and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
 ---
 
 # Deploy the platform on Modal
@@ -83,6 +83,9 @@ from the OS Settings page) and copies the public verification key.
 Paste the key at the prompt. Without a terminal, save the whole PEM as a quoted
 multi-line `JWT_VERIFICATION_KEY` in `.env.production` and run `./scripts/modal/env-sync.sh`.
 With `prd` and no key the API refuses to start.
+
+Check that `AGENTOS_URL` is the Modal app’s public HTTPS URL without a trailing slash.
+The scheduler and MCP sign-in use this URL.
 
 To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
 and approve the connection. Use the same public origin registered in the AgentOS UI.
